@@ -382,7 +382,7 @@ KHook::Return<void> Hook_ClientSvcUserMessage(IServerGameClients* pThis, CPlayer
 	return {KHook::Action::Ignore};
 }
 
-void SayChatMessageWithTimer(CUserMessageSayText* pMsg)
+void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
 {
 	VPROF("SayChatMessageWithTimer");
 
@@ -410,10 +410,10 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg)
 	int iWordCount = words.Count();
 	uint32 uiTriggerTimerLength = 0;
 
-	if (iWordCount == 2)
+	if (bConsole && iWordCount == 2)
 		uiTriggerTimerLength = V_StringToUint32(words.Element(1), 0, NULL, NULL, PARSING_FLAG_SKIP_WARNING);
 
-	for (int i = 1; i < iWordCount && uiTriggerTimerLength == 0; i++)
+	for (int i = bConsole ? 1 : 0; i < iWordCount && uiTriggerTimerLength == 0; i++)
 	{
 		uint32 uiCurrentValue = V_StringToUint32(words.Element(i), 0, NULL, NULL, PARSING_FLAG_SKIP_WARNING);
 		uint32 uiNextWordLength = 0;
@@ -463,6 +463,8 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg)
 		}
 	}
 
+	const char* pBody = bConsole ? pText + sizeof("Console:") : pText;
+
 	float fCurrentRoundClock = g_pGameRules->m_iRoundTime - (GetGlobals()->curtime - g_pGameRules->m_fRoundStartTime.Get().GetTime());
 
 	// Only display trigger time if the timer is greater than 4 seconds, and time expires within the round
@@ -477,10 +479,15 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg)
 		int mins = iTriggerTime / 60;
 		int secs = iTriggerTime % 60;
 
-		V_snprintf(buf, sizeof(buf), "%s %s %s %2d:%02d", " \7CONSOLE:\4", pText + sizeof("Console:"), "\x10- @", mins, secs);
+		if (bConsole)
+			V_snprintf(buf, sizeof(buf), "%s %s %s %2d:%02d", " \7CONSOLE:\4", pBody, "\x10- @", mins, secs);
+		else
+			V_snprintf(buf, sizeof(buf), "%s %s %2d:%02d", pBody, "\x10- @", mins, secs);
 	}
+	else if (bConsole)
+		V_snprintf(buf, sizeof(buf), "%s %s", " \7CONSOLE:\4", pBody);
 	else
-		V_snprintf(buf, sizeof(buf), "%s %s", " \7CONSOLE:\4", pText + sizeof("Console:"));
+		return;
 
 	pMsg->set_text(buf);
 }
@@ -614,14 +621,18 @@ KHook::Return<void> Hook_PostEventAbstract(IGameEventSystem* pThis, CSplitScreen
 	{
 		auto msg = const_cast<CNetMessage*>(pData)->ToPB<CUserMessageSayText>();
 
-		if (msg->playerindex() != -1 || V_strncmp(msg->text().c_str(), "Console: ", 9))
+		bool bConsole = (msg->playerindex() == -1 && !V_strncmp(msg->text().c_str(), "Console: ", 9));
+		// On a listen server, map VScript chat messages are attributed to the host player instead of Console.
+		bool bListenMapChat = !g_pEngineServer2->IsDedicatedServer();
+
+		if (!bConsole && !bListenMapChat)
 			return {KHook::Action::Ignore};
 
 		if (g_cvarEnableTriggerTimer.Get() && GetGlobals() && g_pGameRules)
 		{
-			SayChatMessageWithTimer(msg);
+			SayChatMessageWithTimer(msg, bConsole);
 		}
-		else
+		else if (bConsole)
 		{
 			char buf[256];
 			V_snprintf(buf, sizeof(buf), "%s %s", " \7CONSOLE:\4", msg->text().c_str() + sizeof("Console:"));
