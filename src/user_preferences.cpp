@@ -116,7 +116,7 @@ void CUserPreferencesSystem::OnPutPreferences(int iSlot)
 	int iZSounds = GetPreferenceInt(iSlot, ZSOUNDS_PREF_KEY_NAME, (int)EZSoundsType::ON);
 
 	// EntWatch
-	bool bEntwatchEnabled = (bool)GetPreferenceInt(iSlot, EW_PREF_HUD_MODE, 0);
+	bool bEntwatchEnabled = (bool)GetPreferenceInt(iSlot, EW_PREF_HUD_MODE, 1);
 	bool bEntwatchPlayerNames = (bool)GetPreferenceInt(iSlot, EW_PREF_HUD_PLAYERNAMES, 1);
 	int iEntwatchHudposX = GetPreferenceInt(iSlot, EW_PREF_HUDPOS_X, EW_HUDPOS_X_DEFAULT);
 	int iEntwatchHudposY = GetPreferenceInt(iSlot, EW_PREF_HUDPOS_Y, EW_HUDPOS_Y_DEFAULT);

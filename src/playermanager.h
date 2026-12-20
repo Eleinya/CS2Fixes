@@ -195,11 +195,11 @@ public:
 		m_pActiveZRClass = nullptr;
 		m_pActiveZRModel = nullptr;
 		m_iButtonWatchMode = 0;
-		m_bEntwatchHud = false;
+		m_bEntwatchHud = true;
 		m_bEntwatchPlayerNames = true;
 		m_iEntwatchColor = 0;
-		m_iEntwatchHudX = 6;
-		m_iEntwatchHudY = 35;
+		m_iEntwatchHudX = 16;
+		m_iEntwatchHudY = 25;
 		m_iEntwatchHudSize = 100;
 		m_bTopDefender = false;
 		m_flLastVoiceTime = -15.0f;

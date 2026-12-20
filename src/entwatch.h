@@ -47,8 +47,8 @@ extern CConVar<bool> g_cvarEnableEntwatchHud;
 
 #define EW_HUDPOS_X_CLASS "HudPosX"
 #define EW_HUDPOS_Y_CLASS "HudPosY"
-#define EW_HUDPOS_X_DEFAULT 6
-#define EW_HUDPOS_Y_DEFAULT 35
+#define EW_HUDPOS_X_DEFAULT 16
+#define EW_HUDPOS_Y_DEFAULT 25
 #define EW_HUDPOS_MIN 0
 #define EW_HUDPOS_MAX 99
 

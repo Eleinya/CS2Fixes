@@ -513,20 +513,41 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
 	}
 }
 
-void SayChat2MessageWithTimer(CUserMessageSayText2* pMsg)
+// The CS2 client does not render color control bytes placed in SayText2 params, while the
+// TextMsg (HUD_PRINTTALK) channel does. So when a SayText2 chat line contains a trigger
+// countdown, rebuild the whole line and send it as a TextMsg instead.
+// Returns true if the message was handled (caller should suppress the original SayText2).
+static bool SayChat2MessageWithTimer(CUserMessageSayText2* pMsg)
 {
 	VPROF("SayChat2MessageWithTimer");
 
+	const char* pszParams[4] = { pMsg->param1().c_str(), pMsg->param2().c_str(), pMsg->param3().c_str(), pMsg->param4().c_str() };
 	char buf[256];
+	int iMatched = -1;
 
-	if (!pMsg->param1().empty() && BuildTriggerTimerText(pMsg->param1().c_str(), false, buf, sizeof(buf)))
-		pMsg->set_param1(buf);
-	else if (!pMsg->param2().empty() && BuildTriggerTimerText(pMsg->param2().c_str(), false, buf, sizeof(buf)))
-		pMsg->set_param2(buf);
-	else if (!pMsg->param3().empty() && BuildTriggerTimerText(pMsg->param3().c_str(), false, buf, sizeof(buf)))
-		pMsg->set_param3(buf);
-	else if (!pMsg->param4().empty() && BuildTriggerTimerText(pMsg->param4().c_str(), false, buf, sizeof(buf)))
-		pMsg->set_param4(buf);
+	for (int i = 0; i < 4; i++)
+	{
+		if (pszParams[i][0] != '\0' && BuildTriggerTimerText(pszParams[i], false, buf, sizeof(buf)))
+		{
+			iMatched = i;
+			break;
+		}
+	}
+
+	if (iMatched == -1)
+		return false;
+
+	// Author name lives in param1, the chat body is normally param2.
+	const char* pszAuthor = (iMatched == 0) ? "" : pszParams[0];
+	char szLine[320];
+
+	if (pszAuthor[0] != '\0')
+		V_snprintf(szLine, sizeof(szLine), "[ALL] %s\xEF\xBC\x9A %s", pszAuthor, buf);
+	else
+		V_snprintf(szLine, sizeof(szLine), "[ALL] %s", buf);
+
+	ClientPrintAll(HUD_PRINTTALK, "%s", szLine);
+	return true;
 }
 
 CConVar<bool> g_cvarEnableTriggerTimer("cs2f_trigger_timer_enable", FCVAR_NONE, "Whether to process countdown messages said by Console (e.g. Hold for 10 seconds) and append the round time where the countdown resolves", false);
@@ -681,8 +702,8 @@ KHook::Return<void> Hook_PostEventAbstract(IGameEventSystem* pThis, CSplitScreen
 		auto msg = const_cast<CNetMessage*>(pData)->ToPB<CUserMessageSayText2>();
 		bool bListenMapChat = !g_pEngineServer2->IsDedicatedServer();
 
-		if (bListenMapChat && g_cvarEnableTriggerTimer.Get())
-			SayChat2MessageWithTimer(msg);
+		if (bListenMapChat && g_cvarEnableTriggerTimer.Get() && SayChat2MessageWithTimer(msg))
+			*(uint64*)clients = 0; // Replaced by the colored TextMsg, don't send the original SayText2
 	}
 	else if (pEvent->m_MessageId == UM_ParticleManager)
 	{
