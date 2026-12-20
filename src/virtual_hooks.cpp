@@ -554,7 +554,7 @@ static void DbgLogTimerState(const char* pszTag, const char* pText)
 	}
 
 	float fClock = g_pGameRules->m_iRoundTime - (GetGlobals()->curtime - g_pGameRules->m_fRoundStartTime.Get().GetTime());
-	Message("[CS2Fixes] DBG %s: cvar=%d roundtime=%d clock=%.2f text=[%s]\n", pszTag, g_cvarEnableTriggerTimer.Get(), g_pGameRules->m_iRoundTime, fClock, pText);
+	Message("[CS2Fixes] DBG %s: cvar=%d roundtime=%d clock=%.2f text=[%s]\n", pszTag, g_cvarEnableTriggerTimer.Get(), g_pGameRules->m_iRoundTime.Get(), fClock, pText);
 }
 
 KHook::Return<void> Hook_PostEventAbstract(IGameEventSystem* pThis, CSplitScreenSlot nSlot, bool bLocalOnly, int nClientCount, const uint64* clients,
