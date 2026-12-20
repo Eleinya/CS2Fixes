@@ -1,4 +1,3 @@
-// build-trigger: listen server map chat timer
 /**
  * =============================================================================
  * CS2Fixes
@@ -383,19 +382,14 @@ KHook::Return<void> Hook_ClientSvcUserMessage(IServerGameClients* pThis, CPlayer
 	return {KHook::Action::Ignore};
 }
 
-void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
+static uint32 ParseTriggerTimerLength(const char* pText, bool bConsole)
 {
-	VPROF("SayChatMessageWithTimer");
-
-	const char* pText = pMsg->text().c_str();
-	char buf[256];
-
-	// Filter console message - remove non-alphanumeric chars and convert to lowercase
+	// Filter message - remove non-alphanumeric chars and convert to lowercase
 	uint32 uiTextLength = strlen(pText);
 	uint32 uiFilteredTextLength = 0;
 	char filteredText[256];
 
-	for (uint32 i = 0; i < uiTextLength; i++)
+	for (uint32 i = 0; i < uiTextLength && uiFilteredTextLength < sizeof(filteredText) - 1; i++)
 	{
 		if (pText[i] >= 'A' && pText[i] <= 'Z')
 			filteredText[uiFilteredTextLength++] = pText[i] + 32;
@@ -404,10 +398,10 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
 	}
 	filteredText[uiFilteredTextLength] = '\0';
 
-	// Split console message into words seperated by the space character
+	// Split message into words separated by the space character
 	CSplitString words(filteredText, " ");
 
-	// Word count includes the first word "Console:" at index 0, first relevant word is at index 1
+	// Word count includes the first word "Console:" at index 0 for console messages
 	int iWordCount = words.Count();
 	uint32 uiTriggerTimerLength = 0;
 
@@ -464,6 +458,17 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
 		}
 	}
 
+	return uiTriggerTimerLength;
+}
+
+// Returns true and writes the message plus " - @mm:ss" into buf if the message contains a countdown that ends during this round
+static bool BuildTriggerTimerText(const char* pText, bool bConsole, char* buf, int nBufSize)
+{
+	if (!GetGlobals() || !g_pGameRules)
+		return false;
+
+	uint32 uiTriggerTimerLength = ParseTriggerTimerLength(pText, bConsole);
+
 	const char* pBody = bConsole ? pText + sizeof("Console:") : pText;
 
 	float fCurrentRoundClock = g_pGameRules->m_iRoundTime - (GetGlobals()->curtime - g_pGameRules->m_fRoundStartTime.Get().GetTime());
@@ -481,20 +486,76 @@ void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
 		int secs = iTriggerTime % 60;
 
 		if (bConsole)
-			V_snprintf(buf, sizeof(buf), "%s %s %s %2d:%02d", " \7CONSOLE:\4", pBody, "\x10- @", mins, secs);
+			V_snprintf(buf, nBufSize, "%s %s %s %2d:%02d", " \7CONSOLE:\4", pBody, "\x10- @", mins, secs);
 		else
-			V_snprintf(buf, sizeof(buf), "%s %s %2d:%02d", pBody, "\x10- @", mins, secs);
+			V_snprintf(buf, nBufSize, "%s %s %2d:%02d", pBody, "\x10- @", mins, secs);
+		return true;
+	}
+
+	return false;
+}
+
+void SayChatMessageWithTimer(CUserMessageSayText* pMsg, bool bConsole)
+{
+	VPROF("SayChatMessageWithTimer");
+
+	const char* pText = pMsg->text().c_str();
+	char buf[256];
+
+	if (BuildTriggerTimerText(pText, bConsole, buf, sizeof(buf)))
+	{
+		pMsg->set_text(buf);
 	}
 	else if (bConsole)
-		V_snprintf(buf, sizeof(buf), "%s %s", " \7CONSOLE:\4", pBody);
-	else
-		return;
+	{
+		V_snprintf(buf, sizeof(buf), "%s %s", " \7CONSOLE:\4", pText + sizeof("Console:"));
+		pMsg->set_text(buf);
+	}
+}
 
-	pMsg->set_text(buf);
+void SayChat2MessageWithTimer(CUserMessageSayText2* pMsg)
+{
+	VPROF("SayChat2MessageWithTimer");
+
+	char buf[256];
+
+	if (!pMsg->param1().empty() && BuildTriggerTimerText(pMsg->param1().c_str(), false, buf, sizeof(buf)))
+		pMsg->set_param1(buf);
+	else if (!pMsg->param2().empty() && BuildTriggerTimerText(pMsg->param2().c_str(), false, buf, sizeof(buf)))
+		pMsg->set_param2(buf);
+	else if (!pMsg->param3().empty() && BuildTriggerTimerText(pMsg->param3().c_str(), false, buf, sizeof(buf)))
+		pMsg->set_param3(buf);
+	else if (!pMsg->param4().empty() && BuildTriggerTimerText(pMsg->param4().c_str(), false, buf, sizeof(buf)))
+		pMsg->set_param4(buf);
 }
 
 CConVar<bool> g_cvarEnableTriggerTimer("cs2f_trigger_timer_enable", FCVAR_NONE, "Whether to process countdown messages said by Console (e.g. Hold for 10 seconds) and append the round time where the countdown resolves", false);
 CConVar<bool> g_cvarBlockParticleMsgs("cs2f_block_particle_msgs", FCVAR_NONE, "Whether to block CUserMsg_ParticleManager messages to fix lag/crashes, experimental", false);
+
+static bool HasCountdownWord(const char* pText)
+{
+	for (const char* p = pText; *p; p++)
+	{
+		char c0 = p[0] | 0x20;
+		char c1 = p[1] ? (p[1] | 0x20) : 0;
+		char c2 = p[2] ? (p[2] | 0x20) : 0;
+		if ((c0 == 's' && c1 == 'e' && c2 == 'c') || (c0 == 'm' && c1 == 'i' && c2 == 'n'))
+			return true;
+	}
+	return false;
+}
+
+static void DbgLogTimerState(const char* pszTag, const char* pText)
+{
+	if (!GetGlobals() || !g_pGameRules)
+	{
+		Message("[CS2Fixes] DBG %s: no globals/gamerules (text=[%s])\n", pszTag, pText);
+		return;
+	}
+
+	float fClock = g_pGameRules->m_iRoundTime - (GetGlobals()->curtime - g_pGameRules->m_fRoundStartTime.Get().GetTime());
+	Message("[CS2Fixes] DBG %s: cvar=%d roundtime=%d clock=%.2f text=[%s]\n", pszTag, g_cvarEnableTriggerTimer.Get(), g_pGameRules->m_iRoundTime, fClock, pText);
+}
 
 KHook::Return<void> Hook_PostEventAbstract(IGameEventSystem* pThis, CSplitScreenSlot nSlot, bool bLocalOnly, int nClientCount, const uint64* clients,
 										   NetMessageInfo_t* pEvent, const CNetMessage* pData, unsigned long nSize, NetChannelBufType_t bufType)
@@ -626,11 +687,14 @@ KHook::Return<void> Hook_PostEventAbstract(IGameEventSystem* pThis, CSplitScreen
 		// On a listen server, map VScript chat messages are attributed to the host player instead of Console.
 		bool bListenMapChat = !g_pEngineServer2->IsDedicatedServer();
 
+		Message("[CS2Fixes] DBG SayText pid=%d chat=%d allchat=%d listen=%d text=[%s]\n", msg->playerindex(), msg->chat(), msg->textallchat(), bListenMapChat, msg->text().c_str());
+
 		if (!bConsole && !bListenMapChat)
 			return {KHook::Action::Ignore};
 
 		if (g_cvarEnableTriggerTimer.Get() && GetGlobals() && g_pGameRules)
 		{
+			DbgLogTimerState("SayText", msg->text().c_str());
 			SayChatMessageWithTimer(msg, bConsole);
 		}
 		else if (bConsole)
@@ -638,6 +702,28 @@ KHook::Return<void> Hook_PostEventAbstract(IGameEventSystem* pThis, CSplitScreen
 			char buf[256];
 			V_snprintf(buf, sizeof(buf), "%s %s", " \7CONSOLE:\4", msg->text().c_str() + sizeof("Console:"));
 			msg->set_text(buf);
+		}
+	}
+	else if (pEvent->m_MessageId == UM_SayText2)
+	{
+		auto msg = const_cast<CNetMessage*>(pData)->ToPB<CUserMessageSayText2>();
+		bool bListenMapChat = !g_pEngineServer2->IsDedicatedServer();
+
+		Message("[CS2Fixes] DBG SayText2 ent=%d chat=%d allchat=%d listen=%d name=%s p1=[%s] p2=[%s] p3=[%s] p4=[%s]\n",
+			msg->entityindex(), msg->chat(), msg->textallchat(), bListenMapChat, msg->messagename().c_str(),
+			msg->param1().c_str(), msg->param2().c_str(), msg->param3().c_str(), msg->param4().c_str());
+
+		if (bListenMapChat && g_cvarEnableTriggerTimer.Get())
+			SayChat2MessageWithTimer(msg);
+	}
+	else if (pEvent->m_MessageId == UM_TextMsg)
+	{
+		auto msg = const_cast<CNetMessage*>(pData)->ToPB<CUserMessageTextMsg>();
+		for (int i = 0; i < msg->param_size(); i++)
+		{
+			const char* pParam = msg->param(i).c_str();
+			if (HasCountdownWord(pParam))
+				Message("[CS2Fixes] DBG TextMsg dest=%u param%d=[%s]\n", msg->dest(), i, pParam);
 		}
 	}
 	else if (pEvent->m_MessageId == UM_ParticleManager)
