@@ -1,0 +1,629 @@
+/* NPC/Boss health HUD - cute rounded cards, neutral game font only */
+
+.Root {
+    width: 100%;
+    height: 100%;
+}
+
+.ListPanel {
+    width: 336px;
+    flow-children: down;
+}
+
+/* ---------- positions (0-99 %) ---------- */
+
+.ListPosX-0 { x: 0%; }
+.ListPosX-1 { x: 1%; }
+.ListPosX-2 { x: 2%; }
+.ListPosX-3 { x: 3%; }
+.ListPosX-4 { x: 4%; }
+.ListPosX-5 { x: 5%; }
+.ListPosX-6 { x: 6%; }
+.ListPosX-7 { x: 7%; }
+.ListPosX-8 { x: 8%; }
+.ListPosX-9 { x: 9%; }
+.ListPosX-10 { x: 10%; }
+.ListPosX-11 { x: 11%; }
+.ListPosX-12 { x: 12%; }
+.ListPosX-13 { x: 13%; }
+.ListPosX-14 { x: 14%; }
+.ListPosX-15 { x: 15%; }
+.ListPosX-16 { x: 16%; }
+.ListPosX-17 { x: 17%; }
+.ListPosX-18 { x: 18%; }
+.ListPosX-19 { x: 19%; }
+.ListPosX-20 { x: 20%; }
+.ListPosX-21 { x: 21%; }
+.ListPosX-22 { x: 22%; }
+.ListPosX-23 { x: 23%; }
+.ListPosX-24 { x: 24%; }
+.ListPosX-25 { x: 25%; }
+.ListPosX-26 { x: 26%; }
+.ListPosX-27 { x: 27%; }
+.ListPosX-28 { x: 28%; }
+.ListPosX-29 { x: 29%; }
+.ListPosX-30 { x: 30%; }
+.ListPosX-31 { x: 31%; }
+.ListPosX-32 { x: 32%; }
+.ListPosX-33 { x: 33%; }
+.ListPosX-34 { x: 34%; }
+.ListPosX-35 { x: 35%; }
+.ListPosX-36 { x: 36%; }
+.ListPosX-37 { x: 37%; }
+.ListPosX-38 { x: 38%; }
+.ListPosX-39 { x: 39%; }
+.ListPosX-40 { x: 40%; }
+.ListPosX-41 { x: 41%; }
+.ListPosX-42 { x: 42%; }
+.ListPosX-43 { x: 43%; }
+.ListPosX-44 { x: 44%; }
+.ListPosX-45 { x: 45%; }
+.ListPosX-46 { x: 46%; }
+.ListPosX-47 { x: 47%; }
+.ListPosX-48 { x: 48%; }
+.ListPosX-49 { x: 49%; }
+.ListPosX-50 { x: 50%; }
+.ListPosX-51 { x: 51%; }
+.ListPosX-52 { x: 52%; }
+.ListPosX-53 { x: 53%; }
+.ListPosX-54 { x: 54%; }
+.ListPosX-55 { x: 55%; }
+.ListPosX-56 { x: 56%; }
+.ListPosX-57 { x: 57%; }
+.ListPosX-58 { x: 58%; }
+.ListPosX-59 { x: 59%; }
+.ListPosX-60 { x: 60%; }
+.ListPosX-61 { x: 61%; }
+.ListPosX-62 { x: 62%; }
+.ListPosX-63 { x: 63%; }
+.ListPosX-64 { x: 64%; }
+.ListPosX-65 { x: 65%; }
+.ListPosX-66 { x: 66%; }
+.ListPosX-67 { x: 67%; }
+.ListPosX-68 { x: 68%; }
+.ListPosX-69 { x: 69%; }
+.ListPosX-70 { x: 70%; }
+.ListPosX-71 { x: 71%; }
+.ListPosX-72 { x: 72%; }
+.ListPosX-73 { x: 73%; }
+.ListPosX-74 { x: 74%; }
+.ListPosX-75 { x: 75%; }
+.ListPosX-76 { x: 76%; }
+.ListPosX-77 { x: 77%; }
+.ListPosX-78 { x: 78%; }
+.ListPosX-79 { x: 79%; }
+.ListPosX-80 { x: 80%; }
+.ListPosX-81 { x: 81%; }
+.ListPosX-82 { x: 82%; }
+.ListPosX-83 { x: 83%; }
+.ListPosX-84 { x: 84%; }
+.ListPosX-85 { x: 85%; }
+.ListPosX-86 { x: 86%; }
+.ListPosX-87 { x: 87%; }
+.ListPosX-88 { x: 88%; }
+.ListPosX-89 { x: 89%; }
+.ListPosX-90 { x: 90%; }
+.ListPosX-91 { x: 91%; }
+.ListPosX-92 { x: 92%; }
+.ListPosX-93 { x: 93%; }
+.ListPosX-94 { x: 94%; }
+.ListPosX-95 { x: 95%; }
+.ListPosX-96 { x: 96%; }
+.ListPosX-97 { x: 97%; }
+.ListPosX-98 { x: 98%; }
+.ListPosX-99 { x: 99%; }
+.ListPosY-0 { y: 0%; }
+.ListPosY-1 { y: 1%; }
+.ListPosY-2 { y: 2%; }
+.ListPosY-3 { y: 3%; }
+.ListPosY-4 { y: 4%; }
+.ListPosY-5 { y: 5%; }
+.ListPosY-6 { y: 6%; }
+.ListPosY-7 { y: 7%; }
+.ListPosY-8 { y: 8%; }
+.ListPosY-9 { y: 9%; }
+.ListPosY-10 { y: 10%; }
+.ListPosY-11 { y: 11%; }
+.ListPosY-12 { y: 12%; }
+.ListPosY-13 { y: 13%; }
+.ListPosY-14 { y: 14%; }
+.ListPosY-15 { y: 15%; }
+.ListPosY-16 { y: 16%; }
+.ListPosY-17 { y: 17%; }
+.ListPosY-18 { y: 18%; }
+.ListPosY-19 { y: 19%; }
+.ListPosY-20 { y: 20%; }
+.ListPosY-21 { y: 21%; }
+.ListPosY-22 { y: 22%; }
+.ListPosY-23 { y: 23%; }
+.ListPosY-24 { y: 24%; }
+.ListPosY-25 { y: 25%; }
+.ListPosY-26 { y: 26%; }
+.ListPosY-27 { y: 27%; }
+.ListPosY-28 { y: 28%; }
+.ListPosY-29 { y: 29%; }
+.ListPosY-30 { y: 30%; }
+.ListPosY-31 { y: 31%; }
+.ListPosY-32 { y: 32%; }
+.ListPosY-33 { y: 33%; }
+.ListPosY-34 { y: 34%; }
+.ListPosY-35 { y: 35%; }
+.ListPosY-36 { y: 36%; }
+.ListPosY-37 { y: 37%; }
+.ListPosY-38 { y: 38%; }
+.ListPosY-39 { y: 39%; }
+.ListPosY-40 { y: 40%; }
+.ListPosY-41 { y: 41%; }
+.ListPosY-42 { y: 42%; }
+.ListPosY-43 { y: 43%; }
+.ListPosY-44 { y: 44%; }
+.ListPosY-45 { y: 45%; }
+.ListPosY-46 { y: 46%; }
+.ListPosY-47 { y: 47%; }
+.ListPosY-48 { y: 48%; }
+.ListPosY-49 { y: 49%; }
+.ListPosY-50 { y: 50%; }
+.ListPosY-51 { y: 51%; }
+.ListPosY-52 { y: 52%; }
+.ListPosY-53 { y: 53%; }
+.ListPosY-54 { y: 54%; }
+.ListPosY-55 { y: 55%; }
+.ListPosY-56 { y: 56%; }
+.ListPosY-57 { y: 57%; }
+.ListPosY-58 { y: 58%; }
+.ListPosY-59 { y: 59%; }
+.ListPosY-60 { y: 60%; }
+.ListPosY-61 { y: 61%; }
+.ListPosY-62 { y: 62%; }
+.ListPosY-63 { y: 63%; }
+.ListPosY-64 { y: 64%; }
+.ListPosY-65 { y: 65%; }
+.ListPosY-66 { y: 66%; }
+.ListPosY-67 { y: 67%; }
+.ListPosY-68 { y: 68%; }
+.ListPosY-69 { y: 69%; }
+.ListPosY-70 { y: 70%; }
+.ListPosY-71 { y: 71%; }
+.ListPosY-72 { y: 72%; }
+.ListPosY-73 { y: 73%; }
+.ListPosY-74 { y: 74%; }
+.ListPosY-75 { y: 75%; }
+.ListPosY-76 { y: 76%; }
+.ListPosY-77 { y: 77%; }
+.ListPosY-78 { y: 78%; }
+.ListPosY-79 { y: 79%; }
+.ListPosY-80 { y: 80%; }
+.ListPosY-81 { y: 81%; }
+.ListPosY-82 { y: 82%; }
+.ListPosY-83 { y: 83%; }
+.ListPosY-84 { y: 84%; }
+.ListPosY-85 { y: 85%; }
+.ListPosY-86 { y: 86%; }
+.ListPosY-87 { y: 87%; }
+.ListPosY-88 { y: 88%; }
+.ListPosY-89 { y: 89%; }
+.ListPosY-90 { y: 90%; }
+.ListPosY-91 { y: 91%; }
+.ListPosY-92 { y: 92%; }
+.ListPosY-93 { y: 93%; }
+.ListPosY-94 { y: 94%; }
+.ListPosY-95 { y: 95%; }
+.ListPosY-96 { y: 96%; }
+.ListPosY-97 { y: 97%; }
+.ListPosY-98 { y: 98%; }
+.ListPosY-99 { y: 99%; }
+.BossPosY-0 { y: 0%; }
+.BossPosY-1 { y: 1%; }
+.BossPosY-2 { y: 2%; }
+.BossPosY-3 { y: 3%; }
+.BossPosY-4 { y: 4%; }
+.BossPosY-5 { y: 5%; }
+.BossPosY-6 { y: 6%; }
+.BossPosY-7 { y: 7%; }
+.BossPosY-8 { y: 8%; }
+.BossPosY-9 { y: 9%; }
+.BossPosY-10 { y: 10%; }
+.BossPosY-11 { y: 11%; }
+.BossPosY-12 { y: 12%; }
+.BossPosY-13 { y: 13%; }
+.BossPosY-14 { y: 14%; }
+.BossPosY-15 { y: 15%; }
+.BossPosY-16 { y: 16%; }
+.BossPosY-17 { y: 17%; }
+.BossPosY-18 { y: 18%; }
+.BossPosY-19 { y: 19%; }
+.BossPosY-20 { y: 20%; }
+.BossPosY-21 { y: 21%; }
+.BossPosY-22 { y: 22%; }
+.BossPosY-23 { y: 23%; }
+.BossPosY-24 { y: 24%; }
+.BossPosY-25 { y: 25%; }
+.BossPosY-26 { y: 26%; }
+.BossPosY-27 { y: 27%; }
+.BossPosY-28 { y: 28%; }
+.BossPosY-29 { y: 29%; }
+.BossPosY-30 { y: 30%; }
+.BossPosY-31 { y: 31%; }
+.BossPosY-32 { y: 32%; }
+.BossPosY-33 { y: 33%; }
+.BossPosY-34 { y: 34%; }
+.BossPosY-35 { y: 35%; }
+.BossPosY-36 { y: 36%; }
+.BossPosY-37 { y: 37%; }
+.BossPosY-38 { y: 38%; }
+.BossPosY-39 { y: 39%; }
+.BossPosY-40 { y: 40%; }
+.BossPosY-41 { y: 41%; }
+.BossPosY-42 { y: 42%; }
+.BossPosY-43 { y: 43%; }
+.BossPosY-44 { y: 44%; }
+.BossPosY-45 { y: 45%; }
+.BossPosY-46 { y: 46%; }
+.BossPosY-47 { y: 47%; }
+.BossPosY-48 { y: 48%; }
+.BossPosY-49 { y: 49%; }
+.BossPosY-50 { y: 50%; }
+.BossPosY-51 { y: 51%; }
+.BossPosY-52 { y: 52%; }
+.BossPosY-53 { y: 53%; }
+.BossPosY-54 { y: 54%; }
+.BossPosY-55 { y: 55%; }
+.BossPosY-56 { y: 56%; }
+.BossPosY-57 { y: 57%; }
+.BossPosY-58 { y: 58%; }
+.BossPosY-59 { y: 59%; }
+.BossPosY-60 { y: 60%; }
+.BossPosY-61 { y: 61%; }
+.BossPosY-62 { y: 62%; }
+.BossPosY-63 { y: 63%; }
+.BossPosY-64 { y: 64%; }
+.BossPosY-65 { y: 65%; }
+.BossPosY-66 { y: 66%; }
+.BossPosY-67 { y: 67%; }
+.BossPosY-68 { y: 68%; }
+.BossPosY-69 { y: 69%; }
+.BossPosY-70 { y: 70%; }
+.BossPosY-71 { y: 71%; }
+.BossPosY-72 { y: 72%; }
+.BossPosY-73 { y: 73%; }
+.BossPosY-74 { y: 74%; }
+.BossPosY-75 { y: 75%; }
+.BossPosY-76 { y: 76%; }
+.BossPosY-77 { y: 77%; }
+.BossPosY-78 { y: 78%; }
+.BossPosY-79 { y: 79%; }
+.BossPosY-80 { y: 80%; }
+.BossPosY-81 { y: 81%; }
+.BossPosY-82 { y: 82%; }
+.BossPosY-83 { y: 83%; }
+.BossPosY-84 { y: 84%; }
+.BossPosY-85 { y: 85%; }
+.BossPosY-86 { y: 86%; }
+.BossPosY-87 { y: 87%; }
+.BossPosY-88 { y: 88%; }
+.BossPosY-89 { y: 89%; }
+.BossPosY-90 { y: 90%; }
+.BossPosY-91 { y: 91%; }
+.BossPosY-92 { y: 92%; }
+.BossPosY-93 { y: 93%; }
+.BossPosY-94 { y: 94%; }
+.BossPosY-95 { y: 95%; }
+.BossPosY-96 { y: 96%; }
+.BossPosY-97 { y: 97%; }
+.BossPosY-98 { y: 98%; }
+.BossPosY-99 { y: 99%; }
+.W-0 { width: 0%; }
+.W-1 { width: 1%; }
+.W-2 { width: 2%; }
+.W-3 { width: 3%; }
+.W-4 { width: 4%; }
+.W-5 { width: 5%; }
+.W-6 { width: 6%; }
+.W-7 { width: 7%; }
+.W-8 { width: 8%; }
+.W-9 { width: 9%; }
+.W-10 { width: 10%; }
+.W-11 { width: 11%; }
+.W-12 { width: 12%; }
+.W-13 { width: 13%; }
+.W-14 { width: 14%; }
+.W-15 { width: 15%; }
+.W-16 { width: 16%; }
+.W-17 { width: 17%; }
+.W-18 { width: 18%; }
+.W-19 { width: 19%; }
+.W-20 { width: 20%; }
+.W-21 { width: 21%; }
+.W-22 { width: 22%; }
+.W-23 { width: 23%; }
+.W-24 { width: 24%; }
+.W-25 { width: 25%; }
+.W-26 { width: 26%; }
+.W-27 { width: 27%; }
+.W-28 { width: 28%; }
+.W-29 { width: 29%; }
+.W-30 { width: 30%; }
+.W-31 { width: 31%; }
+.W-32 { width: 32%; }
+.W-33 { width: 33%; }
+.W-34 { width: 34%; }
+.W-35 { width: 35%; }
+.W-36 { width: 36%; }
+.W-37 { width: 37%; }
+.W-38 { width: 38%; }
+.W-39 { width: 39%; }
+.W-40 { width: 40%; }
+.W-41 { width: 41%; }
+.W-42 { width: 42%; }
+.W-43 { width: 43%; }
+.W-44 { width: 44%; }
+.W-45 { width: 45%; }
+.W-46 { width: 46%; }
+.W-47 { width: 47%; }
+.W-48 { width: 48%; }
+.W-49 { width: 49%; }
+.W-50 { width: 50%; }
+.W-51 { width: 51%; }
+.W-52 { width: 52%; }
+.W-53 { width: 53%; }
+.W-54 { width: 54%; }
+.W-55 { width: 55%; }
+.W-56 { width: 56%; }
+.W-57 { width: 57%; }
+.W-58 { width: 58%; }
+.W-59 { width: 59%; }
+.W-60 { width: 60%; }
+.W-61 { width: 61%; }
+.W-62 { width: 62%; }
+.W-63 { width: 63%; }
+.W-64 { width: 64%; }
+.W-65 { width: 65%; }
+.W-66 { width: 66%; }
+.W-67 { width: 67%; }
+.W-68 { width: 68%; }
+.W-69 { width: 69%; }
+.W-70 { width: 70%; }
+.W-71 { width: 71%; }
+.W-72 { width: 72%; }
+.W-73 { width: 73%; }
+.W-74 { width: 74%; }
+.W-75 { width: 75%; }
+.W-76 { width: 76%; }
+.W-77 { width: 77%; }
+.W-78 { width: 78%; }
+.W-79 { width: 79%; }
+.W-80 { width: 80%; }
+.W-81 { width: 81%; }
+.W-82 { width: 82%; }
+.W-83 { width: 83%; }
+.W-84 { width: 84%; }
+.W-85 { width: 85%; }
+.W-86 { width: 86%; }
+.W-87 { width: 87%; }
+.W-88 { width: 88%; }
+.W-89 { width: 89%; }
+.W-90 { width: 90%; }
+.W-91 { width: 91%; }
+.W-92 { width: 92%; }
+.W-93 { width: 93%; }
+.W-94 { width: 94%; }
+.W-95 { width: 95%; }
+.W-96 { width: 96%; }
+.W-97 { width: 97%; }
+.W-98 { width: 98%; }
+.W-99 { width: 99%; }
+.W-100 { width: 100%; }
+
+
+/* ---------- NPC card ---------- */
+.Card {
+    width: 336px;
+    margin-bottom: 10px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 11px;
+    padding-bottom: 13px;
+    background-color: #15141bc4;
+    border: 2px solid #ffffff2b;
+    border-radius: 18px;
+    font-family: 'Stratum2', 'Arial Unicode MS';
+    transition-property: background-color, border-color;
+    transition-duration: 0.25s;
+}
+
+.Card.Hidden {
+    visibility: collapse;
+}
+
+.CardTop {
+    width: 100%;
+    flow-children: right;
+    margin-bottom: 8px;
+}
+
+.CardName {
+    width: fill-parent-flow( 1.0 );
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffffff;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0px 1px 3px 1.5 #000000e0;
+}
+
+.CardHp {
+    flow-children: right;
+    horizontal-align: right;
+}
+
+.HpCur {
+    font-size: 17px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0px 1px 3px 1.5 #000000e0;
+}
+
+.HpMax {
+    font-size: 13px;
+    color: #ffffffb3;
+    margin-left: 5px;
+    text-shadow: 0px 1px 3px 1.5 #000000e0;
+}
+
+.BarTrack {
+    width: 100%;
+    height: 10px;
+    border-radius: 5px;
+    background-color: #ffffff26;
+}
+
+.BossBarTrack {
+    width: 100%;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #ffffff26;
+}
+
+.BarFill {
+    height: 100%;
+    border-radius: 5px;
+    background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffffff ), color-stop( 0.58, #eef1f6 ), to( #dde2ea ) );
+    transition-property: width, background-color;
+    transition-duration: 0.2s;
+}
+
+.BossBarTrack .BarFill {
+    border-radius: 7px;
+}
+
+/* ---------- health states ---------- */
+.Card.State-Mid {
+    border-color: #ffc4ba6b;
+}
+.Card.State-Mid .BarFill {
+    background-color: gradient( linear, 0% 0%, 0% 100%, from( #fff6f2 ), color-stop( 0.58, #ffd2c8 ), to( #ffb4a8 ) );
+}
+.Card.State-Mid .HpCur {
+    color: #fff0eb;
+}
+
+.Card.State-Low {
+    border-color: #ff786e94;
+}
+.Card.State-Low .BarFill {
+    background-color: gradient( linear, 0% 0%, 0% 100%, from( #ff9a8c ), color-stop( 0.55, #ff5f50 ), to( #e8342c ) );
+}
+.Card.State-Low .HpCur {
+    color: #ffc2ba;
+}
+
+/* ---------- current target highlight ---------- */
+.Card.Active {
+    background-color: #262834e0;
+    border-color: #b4ebfff2;
+}
+.Card.Active .CardName {
+    text-shadow: 0px 0px 5px 2.0 #a6e6ffcc;
+}
+.Card.Active.State-Low {
+    border-color: #ff968cf2;
+}
+.Card.Active.State-Mid {
+    border-color: #ffcdc3f2;
+}
+
+/* ---------- boss panel ---------- */
+.BossCard {
+    horizontal-align: center;
+    width: 660px;
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-top: 13px;
+    padding-bottom: 16px;
+    background-color: #15141bc7;
+    border: 2px solid #ffffff2b;
+    border-radius: 24px;
+    font-family: 'Stratum2', 'Arial Unicode MS';
+    transition-property: background-color, border-color;
+    transition-duration: 0.25s;
+}
+
+.BossCard.Hidden {
+    visibility: collapse;
+}
+
+.BossHead {
+    width: 100%;
+    flow-children: right;
+    margin-bottom: 9px;
+}
+
+.BossName {
+    width: fill-parent-flow( 1.0 );
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0px 1px 4px 2.0 #000000e6;
+}
+
+.BossTag {
+    font-size: 11px;
+    font-weight: bold;
+    color: #3a2530;
+    background-color: #ffc4d4;
+    border-radius: 9px;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    margin-right: 10px;
+}
+
+.BossHp {
+    flow-children: right;
+    horizontal-align: right;
+}
+
+.BossCard .HpCur {
+    font-size: 20px;
+}
+
+.BossCard .HpMax {
+    font-size: 14px;
+}
+
+.BossCard.State-Mid {
+    border-color: #ffc4ba73;
+}
+.BossCard.State-Mid .BarFill {
+    background-color: gradient( linear, 0% 0%, 0% 100%, from( #fff6f2 ), color-stop( 0.58, #ffd2c8 ), to( #ffb4a8 ) );
+}
+.BossCard.State-Mid .HpCur {
+    color: #fff0eb;
+}
+
+.BossCard.State-Low {
+    border-color: #ff786e99;
+}
+.BossCard.State-Low .BarFill {
+    background-color: gradient( linear, 0% 0%, 0% 100%, from( #ff9a8c ), color-stop( 0.55, #ff5f50 ), to( #e8342c ) );
+}
+.BossCard.State-Low .HpCur {
+    color: #ffc2ba;
+}
+
+.BossCard.Active {
+    background-color: #262834e0;
+    border-color: #b4ebfff2;
+}
+.BossCard.Active .BossName {
+    text-shadow: 0px 0px 5px 2.0 #a6e6ffcc;
+}
+.BossCard.Active.State-Low {
+    border-color: #ff968cf2;
+}
+.BossCard.Active.State-Mid {
+    border-color: #ffcdc3f2;
+}
