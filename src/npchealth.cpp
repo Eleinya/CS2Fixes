@@ -17,12 +17,20 @@
  * this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Generic NPC/Boss health HUD (v4).
+// Generic NPC/Boss health HUD (v5).
 //
-// Automatic detection (no per-map code):
+// Automatic whole-map detection (no per-map code):
 //   1) math_counter entities whose name looks like a health pool
 //   2) func_physbox / func_physbox_multiplayer / func_breakable whose name looks
 //      like a hitbox and whose m_iHealth is in a sane range
+//
+// Change-driven visibility ("only show what is being fought right now"):
+//   - Every entry starts hidden. It becomes visible only when its scanned value
+//     CHANGES (took damage / was healed / boss fight added HP, etc.), and stays
+//     visible for npc_health_hud_linger seconds after the last change.
+//   - No entity anchoring is needed: the scan is whole-map and visibility does
+//     not depend on positions. npc_health_hud_range defaults to 0 (all map).
+//   - The entry whose value just changed is highlighted for 2s.
 //
 // Optional per-map config (translation / boss flag):
 //   addons/cs2fixes/configs/npchealth/maps/<mapname>.jsonc
@@ -32,10 +40,9 @@
 //   }
 //
 // Rendering uses the dedicated layout cs2fixes/npchealth_hud:
-//   - Boss (config "boss": true, nearest one in range) -> top-center panel
-//   - Everything else in range -> left-side rounded cards (up to 10)
+//   - Boss (config "boss": true, most recently changed) -> top-center panel
+//   - Other visible entries -> left-side rounded cards (up to 10)
 //   - Health colour: white > 50%, pinkish 30%..50%, red <= 30%
-//   - The entry whose value dropped on the last scan is highlighted for 2s.
 
 #include "npchealth.h"
 
@@ -70,7 +77,8 @@ CConVar<bool> g_cvarNpcHealthHud("npc_health_hud", FCVAR_NONE, "Whether to show 
 CConVar<int> g_cvarNpcHealthHudX("npc_health_hud_x", FCVAR_NONE, "NPC list HUD X position in percent (0-99)", 3, true, 0, true, 99);
 CConVar<int> g_cvarNpcHealthHudY("npc_health_hud_y", FCVAR_NONE, "NPC list HUD Y position in percent (0-99)", 27, true, 0, true, 99);
 CConVar<int> g_cvarNpcHealthHudBossY("npc_health_hud_boss_y", FCVAR_NONE, "Boss HUD top position in percent (0-99)", 3, true, 0, true, 99);
-CConVar<int> g_cvarNpcHealthHudRange("npc_health_hud_range", FCVAR_NONE, "Only show entities within this distance of the player (units); 0 shows all", 2500, true, 0, true, 100000);
+CConVar<int> g_cvarNpcHealthHudRange("npc_health_hud_range", FCVAR_NONE, "Only show entities within this distance of the player (units); 0 shows all", 0, true, 0, true, 100000);
+CConVar<int> g_cvarNpcHealthHudLinger("npc_health_hud_linger", FCVAR_NONE, "Seconds a health entry stays visible after its last value change", 10, true, 1, true, 120);
 
 namespace
 {
@@ -93,6 +101,8 @@ namespace
 		int iLastValue = 0;
 		int iMax = 0;
 		int iHotTicks = 0;
+		int iLingerTicks = 0;      // > 0 => entry is currently shown
+		int iLastChangeTick = -1;  // scan counter of the last value change
 	};
 
 	struct NpcHealthEntry_t
@@ -104,6 +114,7 @@ namespace
 		int iValue = 0;
 		int iMax = 0;
 		int iPct = 0;
+		int iLastChangeTick = -1;
 		Vector vecOrigin = Vector(0, 0, 0);
 		bool bHasOrigin = false;
 		bool bIsCounter = false;
@@ -144,6 +155,25 @@ namespace
 	int g_iLastPosX[MAX_PLAYERS] = {};
 	int g_iLastPosY[MAX_PLAYERS] = {};
 	int g_iLastBossY[MAX_PLAYERS] = {};
+
+	// False while the game is on its idle/menu map: the custom HUD layout is not ready there
+	// (spawning one or writing its per-slot state during the menu boot crashes the server).
+	bool g_bRealMap = false;
+	int g_iScanTick = 0;
+
+	bool IsRealMapName(const char* pszMapName)
+	{
+		if (!pszMapName || !pszMapName[0])
+			return false;
+		if (pszMapName[0] == '<')
+			return false;
+
+		std::string sLower = pszMapName;
+		for (char& c : sLower)
+			c = (char)tolower((unsigned char)c);
+
+		return sLower != "idle" && sLower != "empty";
+	}
 
 	std::string ToLowerCopy(const std::string& s)
 	{
@@ -343,13 +373,15 @@ namespace
 	{
 		static const char* s_BadPatterns[] = { "extra", "addhealth", "tottal", "total", "damage", "maxhealth", "minhealth", "shield", "block", "fmb", "init" };
 
-		struct Anchor_t
-		{
-			std::string sBaseKey;
-			Vector vecOrigin;
-		};
-		std::vector<Anchor_t> vecAnchors;
 		std::unordered_map<std::string, NpcTrack_t> mapNewTracks;
+		g_iScanTick++;
+
+		int iLingerSeconds = g_cvarNpcHealthHudLinger.Get();
+		if (iLingerSeconds < 1)
+			iLingerSeconds = 1;
+		int iLingerTicks = (int)(iLingerSeconds / NPC_HEALTH_HUD_TICKRATE + 0.5f);
+		if (iLingerTicks < 1)
+			iLingerTicks = 1;
 
 		auto IsBadName = [](const std::string& sLower) {
 			for (const char* pszPattern : s_BadPatterns)
@@ -369,31 +401,46 @@ namespace
 			if (sKey.empty())
 				return;
 
-			for (const auto& existing : vecEntries)
-			{
-				if (existing.sKey == sKey)
-					return;
-			}
+			// Duplicate entity name in this scan: only the first one counts.
+			if (mapNewTracks.find(sKey) != mapNewTracks.end())
+				return;
 
 			NpcTrack_t track;
 			auto itOld = g_mapTracks.find(sKey);
 			if (itOld != g_mapTracks.end())
 			{
 				track = itOld->second;
-				if (iValue < track.iLastValue)
+				if (iValue != track.iLastValue)
+				{
+					// Value changed (damaged / healed / boss fight extra HP): show it and
+					// restart the linger countdown.
+					track.iLingerTicks = iLingerTicks;
 					track.iHotTicks = NPC_HEALTH_HUD_HOT_TICKS;
+					track.iLastChangeTick = g_iScanTick;
+				}
 				else
+				{
+					track.iLingerTicks = std::max(0, track.iLingerTicks - 1);
 					track.iHotTicks = std::max(0, track.iHotTicks - 1);
+				}
 				if (iValue > track.iMax)
 					track.iMax = iValue;
 			}
 			else
 			{
+				// First time this entity is seen on the map: remember the value but keep it
+				// hidden until it actually changes.
 				track.iMax = iValue;
 				track.iHotTicks = 0;
+				track.iLingerTicks = 0;
+				track.iLastChangeTick = -1;
 			}
 			track.iLastValue = iValue;
 			mapNewTracks[sKey] = track;
+
+			// Still hidden: nothing to draw for this entity right now.
+			if (track.iLingerTicks <= 0)
+				return;
 
 			NpcHealthEntry_t entry;
 			entry.sKey = sKey;
@@ -406,6 +453,7 @@ namespace
 				entry.iPct = 0;
 			else if (entry.iPct > 100)
 				entry.iPct = 100;
+			entry.iLastChangeTick = track.iLastChangeTick;
 			entry.vecOrigin = vecOrigin;
 			entry.bHasOrigin = bHasOrigin;
 			entry.bIsCounter = bCounter;
@@ -447,7 +495,6 @@ namespace
 		}
 
 		// 2) Health pools stored directly on breakable/physbox entities.
-		//    Every physbox-class entity is also collected as a possible position anchor for counters.
 		static const char* s_HealthClasses[] = { "func_physbox", "func_physbox_multiplayer", "func_breakable" };
 		for (const char* pszClass : s_HealthClasses)
 		{
@@ -456,17 +503,6 @@ namespace
 				const char* pszName = pEnt->GetName();
 				if (!pszName || !pszName[0])
 					continue;
-
-				std::string sBaseKey = GetBaseNameKey(pszName);
-				Vector vecOrigin;
-				bool bHasOrigin = TryGetEntityOrigin(pEnt, vecOrigin);
-				if (bHasOrigin && !sBaseKey.empty())
-				{
-					Anchor_t anchor;
-					anchor.sBaseKey = sBaseKey;
-					anchor.vecOrigin = vecOrigin;
-					vecAnchors.push_back(anchor);
-				}
 
 				std::string sLower = ToLowerCopy(pszName);
 				if (IsBadName(sLower))
@@ -478,38 +514,10 @@ namespace
 				if (iHealth <= 0 || iHealth > 1000000)
 					continue;
 
+				Vector vecOrigin;
+				bool bHasOrigin = TryGetEntityOrigin(pEnt, vecOrigin);
 				AddEntry(pszName, iHealth, false, bHasOrigin, vecOrigin);
 			}
-		}
-
-		// 3) Re-anchor counters to their hitbox: the counter entity is usually parked somewhere near
-		//    (hundreds to ~2000 units away from) the arena, while the hitbox sits on the boss and
-		//    follows the boss model when parented. Pick the nearest same-base-name physbox.
-		for (auto& entry : vecEntries)
-		{
-			if (!entry.bIsCounter || !entry.bHasOrigin || entry.sBaseKey.empty())
-				continue;
-
-			bool bFound = false;
-			float flBestDistSqr = 0.0f;
-			Vector vecBestOrigin = entry.vecOrigin;
-
-			for (const auto& anchor : vecAnchors)
-			{
-				if (anchor.sBaseKey != entry.sBaseKey)
-					continue;
-
-				float flDistSqr = entry.vecOrigin.DistToSqr(anchor.vecOrigin);
-				if (!bFound || flDistSqr < flBestDistSqr)
-				{
-					bFound = true;
-					flBestDistSqr = flDistSqr;
-					vecBestOrigin = anchor.vecOrigin;
-				}
-			}
-
-			if (bFound)
-				entry.vecOrigin = vecBestOrigin;
 		}
 
 		std::sort(vecEntries.begin(), vecEntries.end(),
@@ -697,6 +705,13 @@ namespace
 		}
 	}
 
+	void HidePlayerHud(CCSCustomHudLayout* pHud, CCSPlayerController* pController, int iSlot)
+	{
+		for (int r = 0; r < NPC_HEALTH_HUD_MAX_ROWS; r++)
+			UpdateRow(pHud, pController, iSlot, r, nullptr);
+		UpdateBoss(pHud, pController, iSlot, nullptr);
+	}
+
 	void ApplyPositionClasses(CCSCustomHudLayout* pHud, CCSPlayerController* pController, int iSlot, int iPosX, int iPosY, int iBossY)
 	{
 		if (g_iLastPosX[iSlot] != iPosX)
@@ -744,18 +759,15 @@ namespace
 		CCSPlayerPawn* pPawn = pController->GetPlayerPawn();
 		if (!pPawn || !pPawn->IsAlive())
 		{
-			for (int r = 0; r < NPC_HEALTH_HUD_MAX_ROWS; r++)
-				UpdateRow(pHud, pController, iSlot, r, nullptr);
-			UpdateBoss(pHud, pController, iSlot, nullptr);
+			HidePlayerHud(pHud, pController, iSlot);
 			return;
 		}
 
 		Vector vecPlayerOrigin = pPawn->GetAbsOrigin();
 		float flRangeSqr = (float)iRange * (float)iRange;
 
-		// Pick the nearest in-range Boss entry for the top-center panel.
+		// Pick the Boss entry whose value changed most recently (the one being fought now).
 		const NpcHealthEntry_t* pBoss = nullptr;
-		float flBestBossDistSqr = 0.0f;
 		for (const auto& entry : vecEntries)
 		{
 			if (!entry.bBoss)
@@ -763,19 +775,12 @@ namespace
 
 			if (iRange > 0 && entry.bHasOrigin)
 			{
-				float flDistSqr = vecPlayerOrigin.DistToSqr(entry.vecOrigin);
-				if (flDistSqr > flRangeSqr)
+				if (vecPlayerOrigin.DistToSqr(entry.vecOrigin) > flRangeSqr)
 					continue;
-				if (!pBoss || flDistSqr < flBestBossDistSqr)
-				{
-					pBoss = &entry;
-					flBestBossDistSqr = flDistSqr;
-				}
 			}
-			else if (!pBoss)
-			{
+
+			if (!pBoss || entry.iLastChangeTick > pBoss->iLastChangeTick)
 				pBoss = &entry;
-			}
 		}
 
 		UpdateBoss(pHud, pController, iSlot, pBoss);
@@ -804,19 +809,13 @@ namespace
 
 	float NpcHealth_UpdateHud()
 	{
+		// Never touch the HUD while the game is still on its idle / main-menu map.
+		if (!g_bRealMap)
+			return NPC_HEALTH_HUD_TICKRATE;
+
 		std::vector<NpcHealthEntry_t> vecEntries;
 		if (g_cvarNpcHealthHud.Get())
 			BuildEntries(vecEntries);
-
-		if (g_cvarNpcHealthHud.Get() && !g_hNpcHealthHud.Get())
-		{
-			g_hNpcHealthHud = CCSCustomHudLayout::Create(NPC_HEALTH_HUD_LAYOUT);
-			ResetAllCaches();
-		}
-
-		CCSCustomHudLayout* pHud = g_hNpcHealthHud.Get();
-		if (!pHud)
-			return NPC_HEALTH_HUD_TICKRATE;
 
 		int iRange = g_cvarNpcHealthHudRange.Get();
 		for (int i = 0; i < MAX_PLAYERS; i++)
@@ -827,6 +826,32 @@ namespace
 				if (g_bSlotInit[i])
 					ResetSlotCache(i);
 				continue;
+			}
+
+			CCSCustomHudLayout* pHud = g_hNpcHealthHud.Get();
+
+			// Only drive a slot's layout state after that player has actually spawned alive
+			// once on a real map; before that the per-slot layout state may not exist yet.
+			CCSPlayerPawn* pPawn = pController->GetPlayerPawn();
+			bool bAlive = pPawn && pPawn->IsAlive();
+			if (!bAlive || !g_cvarNpcHealthHud.Get())
+			{
+				if (g_bSlotInit[i] && pHud)
+					HidePlayerHud(pHud, pController, i);
+				continue;
+			}
+
+			// Lazy creation, same as v2: only spawn the layout entity on a real map while
+			// a live player exists and there is at least one health entry to draw.
+			if (!pHud)
+			{
+				if (vecEntries.empty())
+					continue;
+				g_hNpcHealthHud = CCSCustomHudLayout::Create(NPC_HEALTH_HUD_LAYOUT);
+				ResetSlotCache(i);
+				pHud = g_hNpcHealthHud.Get();
+				if (!pHud)
+					continue;
 			}
 
 			if (!g_bSlotInit[i])
@@ -844,9 +869,11 @@ namespace
 
 void NpcHealth_OnLevelInit(const char* pszMapName)
 {
+	g_bRealMap = IsRealMapName(pszMapName);
 	g_mapTracks.clear();
 	ResetAllCaches();
-	LoadNpcHealthConfig(pszMapName);
+	if (g_bRealMap)
+		LoadNpcHealthConfig(pszMapName);
 
 	CTimer::Create(NPC_HEALTH_HUD_TICKRATE, TIMERFLAG_MAP, []() {
 		return NpcHealth_UpdateHud();
