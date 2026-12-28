@@ -139,11 +139,13 @@ for task in MMSPlugin.tasks:
   panorama_layout_cs2f_folder = builder.AddFolder(os.path.join(packages[sdk_name].sdk_name, 'panorama', 'layout', 'custom_game', MMSPlugin.metadata['name']))
   builder.AddCopy(os.path.join('assets', 'panorama', 'layout', 'custom_game', MMSPlugin.metadata['name'], 'entwatch_hud.vxml_c'), panorama_layout_cs2f_folder)
   builder.AddCopy(os.path.join('assets', 'panorama', 'layout', 'custom_game', MMSPlugin.metadata['name'], 'entwatch_settings.vxml_c'), panorama_layout_cs2f_folder)
+  builder.AddCopy(os.path.join('assets', 'panorama', 'layout', 'custom_game', MMSPlugin.metadata['name'], 'npchealth_hud.vxml_c'), panorama_layout_cs2f_folder)
 
   panorama_styles_cs2f_folder = builder.AddFolder(os.path.join(packages[sdk_name].sdk_name, 'panorama', 'styles', 'custom_game', MMSPlugin.metadata['name']))
   builder.AddCopy(os.path.join('assets', 'panorama', 'styles', 'custom_game', MMSPlugin.metadata['name'], 'entwatch_common.vcss_c'), panorama_styles_cs2f_folder)
   builder.AddCopy(os.path.join('assets', 'panorama', 'styles', 'custom_game', MMSPlugin.metadata['name'], 'entwatch_hud.vcss_c'), panorama_styles_cs2f_folder)
   builder.AddCopy(os.path.join('assets', 'panorama', 'styles', 'custom_game', MMSPlugin.metadata['name'], 'entwatch_settings.vcss_c'), panorama_styles_cs2f_folder)
+  builder.AddCopy(os.path.join('assets', 'panorama', 'styles', 'custom_game', MMSPlugin.metadata['name'], 'npchealth_hud.vcss_c'), panorama_styles_cs2f_folder)
 
   soundevents_folder = builder.AddFolder(os.path.join(packages[sdk_name].sdk_name, 'soundevents'))
   builder.AddCopy(os.path.join('assets', 'soundevents', 'soundevents_zr.vsndevts_c'), soundevents_folder)
