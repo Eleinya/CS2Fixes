@@ -74,11 +74,11 @@
 #include "tier0/memdbgon.h"
 
 CConVar<bool> g_cvarNpcHealthHud("npc_health_hud", FCVAR_NONE, "Whether to show the auto-detected NPC/Boss health HUD", true);
-CConVar<int> g_cvarNpcHealthHudX("npc_health_hud_x", FCVAR_NONE, "NPC list HUD X position in percent (0-99)", 3, true, 0, true, 99);
-CConVar<int> g_cvarNpcHealthHudY("npc_health_hud_y", FCVAR_NONE, "NPC list HUD Y position in percent (0-99)", 27, true, 0, true, 99);
-CConVar<int> g_cvarNpcHealthHudBossY("npc_health_hud_boss_y", FCVAR_NONE, "Boss HUD top position in percent (0-99)", 3, true, 0, true, 99);
+CConVar<int> g_cvarNpcHealthHudX("npc_health_hud_x", FCVAR_NONE, "NPC list HUD X position in percent (0-99)", 15, true, 0, true, 99);
+CConVar<int> g_cvarNpcHealthHudY("npc_health_hud_y", FCVAR_NONE, "NPC list HUD Y position in percent (0-99)", 5, true, 0, true, 99);
+CConVar<int> g_cvarNpcHealthHudBossY("npc_health_hud_boss_y", FCVAR_NONE, "Boss HUD top position in percent (0-99)", 8, true, 0, true, 99);
 CConVar<int> g_cvarNpcHealthHudRange("npc_health_hud_range", FCVAR_NONE, "Only show entities within this distance of the player (units); 0 shows all", 0, true, 0, true, 100000);
-CConVar<int> g_cvarNpcHealthHudLinger("npc_health_hud_linger", FCVAR_NONE, "Seconds a health entry stays visible after its last value change", 10, true, 1, true, 120);
+CConVar<int> g_cvarNpcHealthHudLinger("npc_health_hud_linger", FCVAR_NONE, "Seconds a health entry stays visible after its last value change", 30, true, 1, true, 120);
 
 namespace
 {
@@ -107,7 +107,7 @@ namespace
 
 	struct NpcHealthEntry_t
 	{
-		std::string sKey;         // lowercase raw name without [PR#] / &0000; used for tracking & dedup
+		std::string sKey;         // unique per entity: cleaned lowercase name + "#" + entity index
 		std::string sRawName;
 		std::string sBaseKey;
 		std::string sDisplayName;
@@ -392,16 +392,17 @@ namespace
 			return false;
 		};
 
-		auto AddEntry = [&](const char* pszRawName, int iValue, bool bCounter, bool bHasOrigin, const Vector& vecOrigin) {
+		auto AddEntry = [&](const char* pszRawName, int iValue, bool bCounter, bool bHasOrigin, const Vector& vecOrigin, int iEntIndex) {
 			if (!pszRawName || !pszRawName[0])
 				return;
 
 			std::string sRaw = pszRawName;
-			std::string sKey = ToLowerCopy(StripRuntimeDecorations(sRaw));
-			if (sKey.empty())
+			std::string sCleanKey = ToLowerCopy(StripRuntimeDecorations(sRaw));
+			if (sCleanKey.empty())
 				return;
 
-			// Duplicate entity name in this scan: only the first one counts.
+			// Entities may share the same targetname (e.g. two slime_hitbox); key tracks per entity instance.
+			std::string sKey = sCleanKey + "#" + std::to_string(iEntIndex);
 			if (mapNewTracks.find(sKey) != mapNewTracks.end())
 				return;
 
@@ -459,7 +460,7 @@ namespace
 			entry.bIsCounter = bCounter;
 			entry.bHot = track.iHotTicks > 0;
 
-			const NpcConfigEntry_t* pCfg = FindConfig(sKey, entry.sBaseKey);
+			const NpcConfigEntry_t* pCfg = FindConfig(sCleanKey, entry.sBaseKey);
 			if (pCfg && !pCfg->sName.empty())
 				entry.sDisplayName = pCfg->sName;
 			else
@@ -491,7 +492,7 @@ namespace
 
 			Vector vecOrigin;
 			bool bHasOrigin = TryGetEntityOrigin(pEnt, vecOrigin);
-			AddEntry(pszName, iValue, true, bHasOrigin, vecOrigin);
+			AddEntry(pszName, iValue, true, bHasOrigin, vecOrigin, pEnt->GetEntityIndex().Get());
 		}
 
 		// 2) Health pools stored directly on breakable/physbox entities.
@@ -516,13 +517,17 @@ namespace
 
 				Vector vecOrigin;
 				bool bHasOrigin = TryGetEntityOrigin(pEnt, vecOrigin);
-				AddEntry(pszName, iHealth, false, bHasOrigin, vecOrigin);
+				AddEntry(pszName, iHealth, false, bHasOrigin, vecOrigin, pEnt->GetEntityIndex().Get());
 			}
 		}
 
 		std::sort(vecEntries.begin(), vecEntries.end(),
 			[](const NpcHealthEntry_t& a, const NpcHealthEntry_t& b) {
-				return ToLowerCopy(a.sDisplayName) < ToLowerCopy(b.sDisplayName);
+				std::string sA = ToLowerCopy(a.sDisplayName);
+				std::string sB = ToLowerCopy(b.sDisplayName);
+				if (sA != sB)
+					return sA < sB;
+				return a.sKey < b.sKey;
 			});
 
 		g_mapTracks = std::move(mapNewTracks);
