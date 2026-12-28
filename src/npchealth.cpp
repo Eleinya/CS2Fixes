@@ -49,6 +49,8 @@
 #include "entity/customhudlayout.h"
 #include "gamesystem.h"
 #include "utils/entity.h"
+
+#undef snprintf
 #include "vendor/nlohmann/json.hpp"
 
 #include <algorithm>
