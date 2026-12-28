@@ -45,6 +45,7 @@
 #include "map_votes.h"
 #include "mapmigrations.h"
 #include "networkstringtabledefs.h"
+#include "npchealth.h"
 #include "panoramavote.h"
 #include "patches.h"
 #include "playermanager.h"
@@ -378,6 +379,8 @@ void CS2Fixes::OnLevelInit(char const* pMapName,
 
 	if (g_cvarEnableEntWatch.Get())
 		EW_OnLevelInit(pMapName);
+
+	NpcHealth_OnLevelInit(pMapName);
 
 	StartFlashingFixTimer();
 }
