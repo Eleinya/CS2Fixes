@@ -1,0 +1,142 @@
+<root>
+    <styles>
+        <include src="file://{resources}/styles/custom_game/cs2fixes/npchealth_hud.css" />
+    </styles>
+    <Panel class="Root" hittest="false">
+        <Panel id="BossCard" class="BossCard Hidden">
+            <Panel class="BossHead">
+                <Label id="BossName" class="BossName" text="{s:Name}" />
+                <Label class="BossTag" text="BOSS" />
+                <Panel class="BossHp">
+                    <Label id="BossCur" class="HpCur" text="{s:Cur}" />
+                    <Label id="BossMax" class="HpMax" text="{s:Max}" />
+                </Panel>
+            </Panel>
+            <Panel class="BossBarTrack">
+                <Panel id="BossFill" class="BarFill" />
+            </Panel>
+        </Panel>
+        <Panel id="ListPanel" class="ListPanel">
+                <Panel id="Card-0" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-0" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-0" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-0" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-0" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-1" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-1" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-1" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-1" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-1" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-2" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-2" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-2" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-2" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-2" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-3" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-3" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-3" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-3" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-3" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-4" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-4" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-4" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-4" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-4" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-5" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-5" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-5" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-5" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-5" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-6" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-6" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-6" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-6" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-6" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-7" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-7" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-7" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-7" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-7" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-8" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-8" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-8" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-8" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-8" class="BarFill" />
+                    </Panel>
+                </Panel>
+                <Panel id="Card-9" class="Card Hidden">
+                    <Panel class="CardTop">
+                        <Label id="CardName-9" class="CardName" text="{s:Name}" />
+                        <Panel class="CardHp">
+                            <Label id="CardCur-9" class="HpCur" text="{s:Cur}" />
+                            <Label id="CardMax-9" class="HpMax" text="{s:Max}" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="BarTrack">
+                        <Panel id="CardFill-9" class="BarFill" />
+                    </Panel>
+                </Panel>
+        </Panel>
+    </Panel>
+</root>
