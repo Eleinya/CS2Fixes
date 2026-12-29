@@ -390,7 +390,7 @@ namespace
 
 	void BuildEntries(std::vector<NpcHealthEntry_t>& vecEntries)
 	{
-		static const char* s_BadPatterns[] = { "extra", "addhealth", "tottal", "total", "damage", "maxhealth", "minhealth", "shield", "block", "fmb", "init" };
+		static const char* s_BadPatterns[] = { "extra", "addhealth", "tottal", "total", "damage", "maxhealth", "minhealth", "shield", "block", "fmb", "init", "sethealth" };
 
 		std::unordered_map<std::string, NpcTrack_t> mapNewTracks;
 		g_iScanTick++;
@@ -500,7 +500,9 @@ namespace
 			std::string sLower = ToLowerCopy(pszName);
 			if (IsBadName(sLower))
 				continue;
-			if (!ContainsAny(sLower, { "health", "hitpoint", "_hp", "hp_" }))
+			// Also accept names ending in "hp" (e.g. ze_dark_souls' IronGolemHp counter).
+			const bool bEndsWithHp = sLower.size() >= 2 && sLower.compare(sLower.size() - 2, 2, "hp") == 0;
+			if (!ContainsAny(sLower, { "health", "hitpoint", "_hp", "hp_" }) && !bEndsWithHp)
 				continue;
 
 			CMathCounter* pCounter = static_cast<CMathCounter*>(pEnt);
