@@ -22,79 +22,54 @@
 #include "cs2_sdk/entity/cbaseentity.h"
 #include "cs2_sdk/entity/customhudlayout.h"
 #include "cs2fixes.h"
+#include "ctimer.h"
 #include "detours.h"
 #include "entities.h"
 #include "entity/cgamerules.h"
 #include "entityclass.h"
 #include "entwatch.h"
-#include "khook_helpers.h"
-
-#include <cstdio>
 
 CEntityListener* g_pEntityListener = nullptr;
 
 CConVar<bool> g_cvarGrenadeNoBlock("cs2f_noblock_grenades", FCVAR_NONE, "Whether to use noblock on grenade projectiles", false);
 
-// Dark Souls NPC script override: the map addon mounts over game\csgo\scripts\, so a local
-// file with the same name is shadowed. Instead, redirect the engine's cs_script loader to
-// differently named local compiled copies (ze_ds_*.vjs in game\csgo\scripts\).
-static const char* GetDarkSoulsOverrideScript(const char* pszScript)
+// Dark Souls NPC script override.
+// The map addon mounts over game\csgo\scripts\, so a local file with the same name is
+// shadowed. The modified scripts therefore live under new names (scripts/ze_ds_*.vjs)
+// and are loaded by spawning extra point_script entities that reference them. Each new
+// script polls for its boss entity and takes it over (same route as the manually typed
+// `ent_create point_script { "cs_script" ... }` which was verified in-game).
+// Hooking the engine's script loader and swapping the path does NOT work: it returns
+// success but the engine never reads the swapped file.
+static const char* const kDarkSoulsOverrideScripts[] = {
+	"scripts/ze_ds_capra_npc.vjs",
+	"scripts/ze_ds_knight_npc.vjs",
+	"scripts/ze_ds_skeleton_npc.vjs",
+	"scripts/ze_ds_snake_npc.vjs",
+};
+
+static void SpawnDarkSoulsOverrideScripts()
 {
-	if (!pszScript || !pszScript[0])
-		return nullptr;
-
-	// already one of our local copies, never redirect twice
-	if (V_stristr(pszScript, "ze_ds_"))
-		return nullptr;
-
-	if (V_stristr(pszScript, "capra_npc"))
-		return "scripts/ze_ds_capra_npc.vjs";
-	if (V_stristr(pszScript, "crucible_knight_npc"))
-		return "scripts/ze_ds_knight_npc.vjs";
-	if (V_stristr(pszScript, "skeleton_npc"))
-		return "scripts/ze_ds_skeleton_npc.vjs";
-	if (V_stristr(pszScript, "snake_npc"))
-		return "scripts/ze_ds_snake_npc.vjs";
-
-	return nullptr;
+	for (const char* pszScript : kDarkSoulsOverrideScripts)
+	{
+		CEntityKeyValues* pKeyValues = g_pEntitySystem->CreateEntityKeyValues();
+		pKeyValues->SetString("cs_script", pszScript);
+		CBaseEntity* pEntity = g_pEntitySystem->SpawnEntityByClassname<CBaseEntity>("point_script", pKeyValues);
+		Message("[DSOVR] spawn point_script cs_script='%s' -> %s\n", pszScript, pEntity ? "OK" : "FAILED");
+	}
 }
 
-// Signature in gamedata/cs2fixes.jsonc: "CS_Script_LoadScript" (server.dll)
-// Function args: (scriptSystem, pszScriptPath, unk1, unk2); only the path is changed.
-KHook::Return<uint64_t> Detour_CS_Script_LoadScript(void* pScriptSystem, const char* pszScriptPath, void* pUnk1, void* pUnk2);
-KHOOK_FUNCTION(CS_Script_LoadScript, Detour_CS_Script_LoadScript, nullptr);
-
-KHook::Return<uint64_t> Detour_CS_Script_LoadScript(void* pScriptSystem, const char* pszScriptPath, void* pUnk1, void* pUnk2)
+void DS_OnLevelInit(const char* pszMapName)
 {
-	if (pszScriptPath && (V_stristr(pszScriptPath, "npc") || V_stristr(pszScriptPath, "ze_ds_")))
-		Message("[DSOVR] LoadScript '%s'\n", pszScriptPath);
+	if (!pszMapName || V_strcmp(pszMapName, "ze_dark_souls"))
+		return;
 
-	if (const char* pszNew = GetDarkSoulsOverrideScript(pszScriptPath))
-	{
-		Message("[DSOVR] redirect script '%s' -> '%s'\n", pszScriptPath, pszNew);
-
-		// Diagnostics: confirm the compiled local script is visible on disk at load time.
-		char szDisk[MAX_PATH];
-		V_snprintf(szDisk, sizeof(szDisk), "%s/csgo/%s_c", Plat_GetGameDirectory(), pszNew);
-		FILE* pFile = fopen(szDisk, "rb");
-		Message("[DSOVR] disk check '%s' = %s\n", szDisk, pFile ? "FOUND" : "MISSING");
-		if (pFile)
-			fclose(pFile);
-
-		uint64_t ret = hookCS_Script_LoadScript->CallOriginal(pScriptSystem, pszNew, pUnk1, pUnk2);
-		Message("[DSOVR] CallOriginal('%s') ret=0x%llx\n", pszNew, (unsigned long long)ret);
-		if (!ret)
-		{
-			// New script did not load: fall back to the original path so the map still works.
-			Message("[DSOVR] new script returned 0, falling back to original '%s'\n", pszScriptPath);
-			uint64_t retOrig = hookCS_Script_LoadScript->CallOriginal(pScriptSystem, pszScriptPath, pUnk1, pUnk2);
-			Message("[DSOVR] fallback original ret=0x%llx\n", (unsigned long long)retOrig);
-			return {KHook::Action::Supersede, retOrig};
-		}
-		return {KHook::Action::Supersede, ret};
-	}
-
-	return {KHook::Action::Ignore};
+	// OnLevelInit runs before the map is fully spawned; wait a second so the boss entities
+	// and the global script VM exist before the scripts start polling.
+	CTimer::Create(1.0f, TIMERFLAG_MAP, []() {
+		SpawnDarkSoulsOverrideScripts();
+		return -1.0f;
+	});
 }
 
 void CEntityListener::OnEntitySpawned(CEntityInstance* pEntity)

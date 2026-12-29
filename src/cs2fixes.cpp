@@ -382,6 +382,8 @@ void CS2Fixes::OnLevelInit(char const* pMapName,
 
 	NpcHealth_OnLevelInit(pMapName);
 
+	DS_OnLevelInit(pMapName);
+
 	StartFlashingFixTimer();
 }
 

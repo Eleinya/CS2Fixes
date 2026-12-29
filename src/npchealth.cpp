@@ -200,6 +200,25 @@ namespace
 		if (s.rfind("[PR#]", 0) == 0)
 			s.erase(0, 5);
 
+		// Runtime-instanced entities get a "_<entity index>" suffix, e.g.
+		// "[PR#]capra_01_hitbox&0000" becomes "capra_01_hitbox_121". Entity indices never
+		// have a leading zero, unlike authored names such as "capra_01", so only strip a
+		// trailing "_<digits>" when its first digit is not '0'.
+		size_t nUnderscore = s.rfind('_');
+		if (nUnderscore != std::string::npos && nUnderscore + 1 < s.size())
+		{
+			bool bAllDigits = true;
+			for (size_t i = nUnderscore + 1; i < s.size(); i++)
+			{
+				if (!isdigit((unsigned char)s[i]))
+				{
+					bAllDigits = false;
+					break;
+				}
+			}
+			if (bAllDigits && s[nUnderscore + 1] != '0')
+				s.erase(nUnderscore);
+		}
 		// Strip runtime template suffixes like "&0000"
 		size_t nAmp = s.rfind('&');
 		if (nAmp != std::string::npos && nAmp + 1 < s.size())
