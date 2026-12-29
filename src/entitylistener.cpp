@@ -31,12 +31,50 @@ CEntityListener* g_pEntityListener = nullptr;
 
 CConVar<bool> g_cvarGrenadeNoBlock("cs2f_noblock_grenades", FCVAR_NONE, "Whether to use noblock on grenade projectiles", false);
 
+// Dark Souls NPC script override: map the map addon's cs_script names to local compiled copies
+// placed under game\csgo\scripts\ with different names (a new name is not shadowed by the addon).
+static const char* GetDarkSoulsOverrideScript(const char* pszScript)
+{
+	if (!pszScript || !pszScript[0])
+		return nullptr;
+
+	if (V_stristr(pszScript, "capra_npc"))
+		return "scripts/ze_ds_capra_npc.vjs";
+	if (V_stristr(pszScript, "crucible_knight_npc"))
+		return "scripts/ze_ds_knight_npc.vjs";
+	if (V_stristr(pszScript, "skeleton_npc"))
+		return "scripts/ze_ds_skeleton_npc.vjs";
+	if (V_stristr(pszScript, "snake_npc"))
+		return "scripts/ze_ds_snake_npc.vjs";
+
+	return nullptr;
+}
+
 void CEntityListener::OnEntitySpawned(CEntityInstance* pEntity)
 {
 #ifdef _DEBUG
 	const char* pszClassName = pEntity->m_pEntity->m_designerName.String();
 	Message("Entity spawned: %s %s\n", pszClassName, ((CBaseEntity*)pEntity)->m_sUniqueHammerID().Get());
 #endif
+
+	if (!V_strcasecmp(pEntity->GetClassname(), "point_script"))
+	{
+		CBaseEntity* pScriptEnt = reinterpret_cast<CBaseEntity*>(pEntity);
+		const char* pszScript = pScriptEnt->m_iszPrivateVScripts.IsValid() ? pScriptEnt->m_iszPrivateVScripts.String() : "";
+		const char* pszMap = GetGlobals() ? GetGlobals()->mapname.ToCStr() : "";
+		const char* pszEntName = pScriptEnt->GetName();
+
+		if (V_stristr(pszMap, "ze_dark_souls"))
+		{
+			Message("[DSOVR] point_script '%s' script='%s'\n", pszEntName ? pszEntName : "", pszScript);
+
+			if (const char* pszNew = GetDarkSoulsOverrideScript(pszScript))
+			{
+				pScriptEnt->m_iszPrivateVScripts = g_pEntitySystem->AllocPooledString(pszNew);
+				Message("[DSOVR] redirect '%s' -> '%s'\n", pszScript, pszNew);
+			}
+		}
+	}
 
 	if (g_cvarGrenadeNoBlock.Get() && V_stristr(pEntity->GetClassname(), "_projectile"))
 		reinterpret_cast<CBaseEntity*>(pEntity)->SetCollisionGroup(COLLISION_GROUP_DEBRIS);
