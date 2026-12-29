@@ -29,6 +29,8 @@
 #include "entwatch.h"
 #include "khook_helpers.h"
 
+#include <cstdio>
+
 CEntityListener* g_pEntityListener = nullptr;
 
 CConVar<bool> g_cvarGrenadeNoBlock("cs2f_noblock_grenades", FCVAR_NONE, "Whether to use noblock on grenade projectiles", false);
@@ -70,7 +72,25 @@ KHook::Return<uint64_t> Detour_CS_Script_LoadScript(void* pScriptSystem, const c
 	if (const char* pszNew = GetDarkSoulsOverrideScript(pszScriptPath))
 	{
 		Message("[DSOVR] redirect script '%s' -> '%s'\n", pszScriptPath, pszNew);
+
+		// Diagnostics: confirm the compiled local script is visible on disk at load time.
+		char szDisk[MAX_PATH];
+		V_snprintf(szDisk, sizeof(szDisk), "%s/csgo/%s_c", Plat_GetGameDirectory(), pszNew);
+		FILE* pFile = fopen(szDisk, "rb");
+		Message("[DSOVR] disk check '%s' = %s\n", szDisk, pFile ? "FOUND" : "MISSING");
+		if (pFile)
+			fclose(pFile);
+
 		uint64_t ret = hookCS_Script_LoadScript->CallOriginal(pScriptSystem, pszNew, pUnk1, pUnk2);
+		Message("[DSOVR] CallOriginal('%s') ret=0x%llx\n", pszNew, (unsigned long long)ret);
+		if (!ret)
+		{
+			// New script did not load: fall back to the original path so the map still works.
+			Message("[DSOVR] new script returned 0, falling back to original '%s'\n", pszScriptPath);
+			uint64_t retOrig = hookCS_Script_LoadScript->CallOriginal(pScriptSystem, pszScriptPath, pUnk1, pUnk2);
+			Message("[DSOVR] fallback original ret=0x%llx\n", (unsigned long long)retOrig);
+			return {KHook::Action::Supersede, retOrig};
+		}
 		return {KHook::Action::Supersede, ret};
 	}
 
