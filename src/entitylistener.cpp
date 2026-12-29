@@ -22,8 +22,6 @@
 #include "cs2_sdk/entity/cbaseentity.h"
 #include "cs2_sdk/entity/customhudlayout.h"
 #include "cs2fixes.h"
-#include "ctimer.h"
-#include "detours.h"
 #include "entities.h"
 #include "entity/cgamerules.h"
 #include "entityclass.h"
@@ -32,45 +30,6 @@
 CEntityListener* g_pEntityListener = nullptr;
 
 CConVar<bool> g_cvarGrenadeNoBlock("cs2f_noblock_grenades", FCVAR_NONE, "Whether to use noblock on grenade projectiles", false);
-
-// Dark Souls NPC script override.
-// The map addon mounts over game\csgo\scripts\, so a local file with the same name is
-// shadowed. The modified scripts therefore live under new names (scripts/ze_ds_*.vjs)
-// and are loaded by spawning extra point_script entities that reference them. Each new
-// script polls for its boss entity and takes it over (same route as the manually typed
-// `ent_create point_script { "cs_script" ... }` which was verified in-game).
-// Hooking the engine's script loader and swapping the path does NOT work: it returns
-// success but the engine never reads the swapped file.
-static const char* const kDarkSoulsOverrideScripts[] = {
-	"scripts/ze_ds_capra_npc.vjs",
-	"scripts/ze_ds_knight_npc.vjs",
-	"scripts/ze_ds_skeleton_npc.vjs",
-	"scripts/ze_ds_snake_npc.vjs",
-};
-
-static void SpawnDarkSoulsOverrideScripts()
-{
-	for (const char* pszScript : kDarkSoulsOverrideScripts)
-	{
-		CEntityKeyValues* pKeyValues = g_pEntitySystem->CreateEntityKeyValues();
-		pKeyValues->SetString("cs_script", pszScript);
-		CBaseEntity* pEntity = g_pEntitySystem->SpawnEntityByClassname<CBaseEntity>("point_script", pKeyValues);
-		Message("[DSOVR] spawn point_script cs_script='%s' -> %s\n", pszScript, pEntity ? "OK" : "FAILED");
-	}
-}
-
-void DS_OnLevelInit(const char* pszMapName)
-{
-	if (!pszMapName || V_strcmp(pszMapName, "ze_dark_souls"))
-		return;
-
-	// OnLevelInit runs before the map is fully spawned; wait a second so the boss entities
-	// and the global script VM exist before the scripts start polling.
-	CTimer::Create(1.0f, TIMERFLAG_MAP, []() {
-		SpawnDarkSoulsOverrideScripts();
-		return -1.0f;
-	});
-}
 
 void CEntityListener::OnEntitySpawned(CEntityInstance* pEntity)
 {

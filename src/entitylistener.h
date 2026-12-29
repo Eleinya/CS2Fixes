@@ -28,6 +28,4 @@ class CEntityListener final : public IEntityListener
 	void OnEntityParentChanged(CEntityInstance* pEntity, CEntityInstance* pNewParent) override;
 };
 
-void DS_OnLevelInit(const char* pszMapName);
-
 extern CEntityListener* g_pEntityListener;
