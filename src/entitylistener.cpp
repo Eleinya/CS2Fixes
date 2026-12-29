@@ -1,4 +1,3 @@
-// dsovr trigger 2
 /**
  * =============================================================================
  * CS2Fixes
@@ -23,20 +22,27 @@
 #include "cs2_sdk/entity/cbaseentity.h"
 #include "cs2_sdk/entity/customhudlayout.h"
 #include "cs2fixes.h"
+#include "detours.h"
 #include "entities.h"
 #include "entity/cgamerules.h"
 #include "entityclass.h"
 #include "entwatch.h"
+#include "khook_helpers.h"
 
 CEntityListener* g_pEntityListener = nullptr;
 
 CConVar<bool> g_cvarGrenadeNoBlock("cs2f_noblock_grenades", FCVAR_NONE, "Whether to use noblock on grenade projectiles", false);
 
-// Dark Souls NPC script override: map the map addon's cs_script names to local compiled copies
-// placed under game\csgo\scripts\ with different names (a new name is not shadowed by the addon).
+// Dark Souls NPC script override: the map addon mounts over game\csgo\scripts\, so a local
+// file with the same name is shadowed. Instead, redirect the engine's cs_script loader to
+// differently named local compiled copies (ze_ds_*.vjs in game\csgo\scripts\).
 static const char* GetDarkSoulsOverrideScript(const char* pszScript)
 {
 	if (!pszScript || !pszScript[0])
+		return nullptr;
+
+	// already one of our local copies, never redirect twice
+	if (V_stristr(pszScript, "ze_ds_"))
 		return nullptr;
 
 	if (V_stristr(pszScript, "capra_npc"))
@@ -51,31 +57,32 @@ static const char* GetDarkSoulsOverrideScript(const char* pszScript)
 	return nullptr;
 }
 
+// Signature in gamedata/cs2fixes.jsonc: "CS_Script_LoadScript" (server.dll)
+// Function args: (scriptSystem, pszScriptPath, unk1, unk2); only the path is changed.
+KHook::Return<uint64_t> Detour_CS_Script_LoadScript(void* pScriptSystem, const char* pszScriptPath, void* pUnk1, void* pUnk2);
+KHOOK_FUNCTION(CS_Script_LoadScript, Detour_CS_Script_LoadScript, nullptr);
+
+KHook::Return<uint64_t> Detour_CS_Script_LoadScript(void* pScriptSystem, const char* pszScriptPath, void* pUnk1, void* pUnk2)
+{
+	if (pszScriptPath && (V_stristr(pszScriptPath, "npc") || V_stristr(pszScriptPath, "ze_ds_")))
+		Message("[DSOVR] LoadScript '%s'\n", pszScriptPath);
+
+	if (const char* pszNew = GetDarkSoulsOverrideScript(pszScriptPath))
+	{
+		Message("[DSOVR] redirect script '%s' -> '%s'\n", pszScriptPath, pszNew);
+		uint64_t ret = hookCS_Script_LoadScript->CallOriginal(pScriptSystem, pszNew, pUnk1, pUnk2);
+		return {KHook::Action::Supersede, ret};
+	}
+
+	return {KHook::Action::Ignore};
+}
+
 void CEntityListener::OnEntitySpawned(CEntityInstance* pEntity)
 {
 #ifdef _DEBUG
 	const char* pszClassName = pEntity->m_pEntity->m_designerName.String();
 	Message("Entity spawned: %s %s\n", pszClassName, ((CBaseEntity*)pEntity)->m_sUniqueHammerID().Get());
 #endif
-
-	if (!V_strcasecmp(pEntity->GetClassname(), "point_script"))
-	{
-		CBaseEntity* pScriptEnt = reinterpret_cast<CBaseEntity*>(pEntity);
-		const char* pszScript = pScriptEnt->m_iszPrivateVScripts.IsValid() ? pScriptEnt->m_iszPrivateVScripts.String() : "";
-		const char* pszMap = GetGlobals() ? GetGlobals()->mapname.ToCStr() : "";
-		const char* pszEntName = pScriptEnt->GetName();
-
-		if (V_stristr(pszMap, "ze_dark_souls"))
-		{
-			Message("[DSOVR] point_script '%s' script='%s'\n", pszEntName ? pszEntName : "", pszScript);
-
-			if (const char* pszNew = GetDarkSoulsOverrideScript(pszScript))
-			{
-				pScriptEnt->m_iszPrivateVScripts = g_pEntitySystem->AllocPooledString(pszNew);
-				Message("[DSOVR] redirect '%s' -> '%s'\n", pszScript, pszNew);
-			}
-		}
-	}
 
 	if (g_cvarGrenadeNoBlock.Get() && V_stristr(pEntity->GetClassname(), "_projectile"))
 		reinterpret_cast<CBaseEntity*>(pEntity)->SetCollisionGroup(COLLISION_GROUP_DEBRIS);
